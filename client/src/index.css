@@ -1,0 +1,11 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2933; }
+.page { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+.center { text-align: center; margin-top: 60px; }
+.login-box { max-width: 360px; margin: 80px auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+label { display: block; margin-bottom: 12px; font-size: 14px; }
+input, select, textarea { display: block; width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #c3c8cf; border-radius: 4px; font: inherit; }
+button { padding: 8px 14px; border: 0; border-radius: 4px; background: #2563eb; color: #fff; font: inherit; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+.error { color: #b91c1c; font-size: 14px; }
+.hint { color: #6b7280; font-size: 13px; }

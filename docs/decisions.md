@@ -11,3 +11,13 @@ Tie-breaker on _id so pagination is stable when many jobs have the same sort val
 Offset pagination (skip/limit). It's simple, but gets slower with very deep pages. At 100x the data I would switch to cursor pagination. Note this in schema.md too.
 Search uses an escaped, case-insensitive regex. It can't use an index, so it's fine at this size, but at scale I would add a text index or Atlas Search.
 Archived jobs are hidden by default, shown only with ?archived=true.
+
+"Late" is computed at request time, not stored or scheduled. There is no cron job to fail, and the answer can never be stale.
+A dismissal stores the endAt it applied to. The alert is hidden only while endAt equals that value, so any reschedule brings it back with no extra code. Known edge: rescheduling back to the exact same end time keeps it dismissed.
+The dashboard "running late" number includes dismissed jobs; the badge doesn't. A dismissal means "I've seen this", not "this job isn't late".
+Technicians see alerts for their own jobs but can't dismiss. Dismiss is dispatcher-only, and one dismissal applies to everyone.
+The dashboard is dispatcher-only. Technicians land on their own job list.
+All 14 days are filled in on the server, with 0 for empty days, so the chart never has gaps.
+"Today" and chart days use Asia/Kolkata, the same fixed zone as scheduling.
+Completed counts include archived jobs, because a completion is a historical fact, while the other counts exclude archived jobs.
+Dismissals aren't written to the timeline. The brief doesn't list them, and I kept the timeline to what it specifies
