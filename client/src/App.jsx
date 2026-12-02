@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import Login from './pages/Login';
+import Jobs from './pages/Jobs';
+import Layout from './components/Layout';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -9,24 +11,18 @@ function Protected({ children }) {
   return children;
 }
 
-// Temporary home page. We replace it with the real pages in the next stages.
-function Home() {
-  const { user, logout } = useAuth();
-  return (
-    <div className="page">
-      <h2>Welcome, {user.name}</h2>
-      <p>Your role: <strong>{user.role}</strong></p>
-      <button onClick={logout}>Log out</button>
-    </div>
-  );
-}
+// Temporary, replaced in the next stage.
+const Alerts = () => <div className="page"><h2>Alerts</h2><p>Coming in the next stage.</p></div>;
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/" element={<Protected><Home /></Protected>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route element={<Protected><Layout /></Protected>}>
+        <Route path="/jobs" element={<Jobs />} />
+        <Route path="/alerts" element={<Alerts />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/jobs" replace />} />
     </Routes>
   );
 }
