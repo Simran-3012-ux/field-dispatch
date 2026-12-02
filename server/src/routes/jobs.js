@@ -7,6 +7,8 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { getJobForUser } from '../services/access.js';
 import { logEvent } from '../services/events.js';
 import { HttpError } from '../utils/httpError.js';
+import { assignTechnician, unassignTechnician, findConflict, describeConflict } from '../services/assignments.js';
+import { changeStatus } from '../services/lifecycle.js';
 
 const router = Router();
 router.use(authenticate);
@@ -42,6 +44,7 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // Edit details (dispatcher only). Technicians are NOT changed here, only through assignment.
+// Edit details (dispatcher only). Technicians are NOT changed here, only through assignment.
 router.patch('/:id', requireRole('dispatcher'), async (req, res, next) => {
   try {
     const job = await getJobForUser(req.user, req.params.id);
@@ -50,10 +53,22 @@ router.patch('/:id', requireRole('dispatcher'), async (req, res, next) => {
     const windowOf = j => ({ scheduledDate: j.scheduledDate, startTime: j.startTime, durationMin: j.durationMin });
     const before = windowOf(job);
     job.set(pick(req.body, DETAIL_FIELDS));
-    await job.save();
+    await job.validate(); // recalculates startAt/endAt
     const after = windowOf(job);
+    const changed = JSON.stringify(before) !== JSON.stringify(after);
 
-    if (JSON.stringify(before) !== JSON.stringify(after)) {
+    if (changed) {
+      const assigned = await Assignment.find({ job: job._id, active: true }).populate('technician', 'name');
+      for (const a of assigned) {
+        const conflict = await findConflict(a.technician._id, job);
+        if (conflict) {
+          throw new HttpError(409, `Cannot reschedule: ${a.technician.name} ${describeConflict(conflict)}`);
+        }
+      }
+    }
+
+    await job.save();
+    if (changed) {
       await logEvent(job._id, 'rescheduled', req.user._id, { from: before, to: after });
     }
     res.json({ job });
@@ -109,6 +124,30 @@ router.post('/:id/notes', async (req, res, next) => {
     if (text.length > 1000) throw new HttpError(400, 'Note must be 1000 characters or fewer');
     await logEvent(job._id, 'note', req.user._id, { text });
     res.status(201).json({ ok: true });
+  } catch (err) { next(err); }
+});
+// Assign a technician (dispatcher only)
+router.post('/:id/assignments', requireRole('dispatcher'), async (req, res, next) => {
+  try {
+    const job = await assignTechnician(req.params.id, req.body.technicianId, req.user);
+    res.status(201).json({ job });
+  } catch (err) { next(err); }
+});
+
+// Remove a technician (dispatcher only)
+router.delete('/:id/assignments/:technicianId', requireRole('dispatcher'), async (req, res, next) => {
+  try {
+    const job = await unassignTechnician(req.params.id, req.params.technicianId, req.user);
+    res.json({ job });
+  } catch (err) { next(err); }
+});
+
+// Move a job forward (the assigned technician, or a dispatcher)
+router.post('/:id/status', async (req, res, next) => {
+  try {
+    const job = await getJobForUser(req.user, req.params.id);
+    const updated = await changeStatus(job, req.body.status, req.body, req.user);
+    res.json({ job: updated });
   } catch (err) { next(err); }
 });
 
