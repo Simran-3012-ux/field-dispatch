@@ -7,3 +7,8 @@ export function computeWindow(scheduledDate, startTime, durationMin) {
   const endAt = new Date(startAt.getTime() + durationMin * 60000);
   return { startAt, endAt };
 }
+// Calendar date (YYYY-MM-DD) of a moment, as seen in Asia/Kolkata.
+export const dateIST = d => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+// The exact moment a given IST calendar day begins.
+export const startOfDayIST = dateStr => new Date(`${dateStr}T00:00:00+05:30`);
