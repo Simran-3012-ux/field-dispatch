@@ -28,3 +28,9 @@ Any filter change resets to page 1, otherwise you could land on a page that no l
 A "cancelled" flag in the fetch effect stops a slow old response from overwriting a newer one.
 The alert badge polls every 30 seconds instead of using websockets. It's simple and good enough, and I'd note live push as a "not built" item.
 Hiding the technician dropdown is only cosmetic. The server enforces the technician's scope
+
+Buttons are hidden by role and status, but the server is the real gate. The UI only avoids showing actions that would be refused.
+After every action the page reloads the job from the server instead of patching local state. It costs one extra request, but the screen can never disagree with the database.
+One JobForm for create and edit, so validation hints can't drift apart.
+The timeline is display-only. There is no edit or delete control, and no such route exists on the server.
+The next status is shown as a single button, so the UI never offers an illegal move. The server still rejects one if called directly.
