@@ -10,6 +10,8 @@ import { HttpError } from '../utils/httpError.js';
 import { assignTechnician, unassignTechnician, findConflict, describeConflict } from '../services/assignments.js';
 import { changeStatus } from '../services/lifecycle.js';
 import { listJobs } from '../services/jobList.js';
+import { bulkAssign } from '../services/bulkAssign.js';
+import { buildDispatchCsv } from '../services/dispatchSheet.js';
 
 const router = Router();
 router.use(authenticate);
@@ -28,6 +30,23 @@ router.post('/', requireRole('dispatcher'), async (req, res, next) => {
     const job = await Job.create({ ...pick(req.body, DETAIL_FIELDS), createdBy: req.user._id });
     await logEvent(job._id, 'created', req.user._id, { customerName: job.customerName });
     res.status(201).json({ job });
+  } catch (err) { next(err); }
+});
+// Download one day's dispatch sheet as CSV (dispatcher only)
+router.get('/export', requireRole('dispatcher'), async (req, res, next) => {
+  try {
+    const csv = await buildDispatchCsv(req.query.date);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="dispatch-${req.query.date}.csv"`);
+    res.send(csv);
+  } catch (err) { next(err); }
+});
+
+// Assign many unassigned jobs of one day to one technician (dispatcher only)
+router.post('/bulk-assign', requireRole('dispatcher'), async (req, res, next) => {
+  try {
+    const { jobIds, technicianId, date } = req.body;
+    res.json(await bulkAssign(jobIds, technicianId, date, req.user));
   } catch (err) { next(err); }
 });
 // List jobs: search, filters, sorting, pagination (technicians see only their own)
