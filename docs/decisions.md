@@ -21,3 +21,10 @@ All 14 days are filled in on the server, with 0 for empty days, so the chart nev
 "Today" and chart days use Asia/Kolkata, the same fixed zone as scheduling.
 Completed counts include archived jobs, because a completion is a historical fact, while the other counts exclude archived jobs.
 Dismissals aren't written to the timeline. The brief doesn't list them, and I kept the timeline to what it specifies
+
+Filters live in React state and every change re-asks the server. The browser never holds the full job list.
+Search is debounced by 300 ms to avoid a request per keystroke.
+Any filter change resets to page 1, otherwise you could land on a page that no longer exists.
+A "cancelled" flag in the fetch effect stops a slow old response from overwriting a newer one.
+The alert badge polls every 30 seconds instead of using websockets. It's simple and good enough, and I'd note live push as a "not built" item.
+Hiding the technician dropdown is only cosmetic. The server enforces the technician's scope

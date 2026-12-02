@@ -64,7 +64,11 @@ export default function Jobs() {
 
   return (
     <div className="page">
+      <div className="row">
       <h2>{isDispatcher ? 'Dispatch queue' : 'My jobs'}</h2>
+      <span className="spacer" />
+      {isDispatcher && <Link to="/jobs/new"><button>New job</button></Link>}
+    </div>
 
       <div className="filters">
         <input placeholder="Search customer or address" value={search}
