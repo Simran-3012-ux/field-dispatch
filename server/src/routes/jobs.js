@@ -9,6 +9,7 @@ import { logEvent } from '../services/events.js';
 import { HttpError } from '../utils/httpError.js';
 import { assignTechnician, unassignTechnician, findConflict, describeConflict } from '../services/assignments.js';
 import { changeStatus } from '../services/lifecycle.js';
+import { listJobs } from '../services/jobList.js';
 
 const router = Router();
 router.use(authenticate);
@@ -29,7 +30,12 @@ router.post('/', requireRole('dispatcher'), async (req, res, next) => {
     res.status(201).json({ job });
   } catch (err) { next(err); }
 });
-
+// List jobs: search, filters, sorting, pagination (technicians see only their own)
+router.get('/', async (req, res, next) => {
+  try {
+    res.json(await listJobs(req.user, req.query));
+  } catch (err) { next(err); }
+});
 // Open one job with technicians, parts and timeline
 router.get('/:id', async (req, res, next) => {
   try {
