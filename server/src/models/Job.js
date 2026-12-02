@@ -28,6 +28,7 @@ const jobSchema = new mongoose.Schema({
 
 // Keeps startAt/endAt in sync whenever a job is saved.
 jobSchema.pre('validate', function () {
+  if (!this.scheduledDate || !this.startTime || !this.durationMin) return; // "required" checks report these
   const { startAt, endAt } = computeWindow(this.scheduledDate, this.startTime, this.durationMin);
   this.startAt = startAt;
   this.endAt = endAt;
